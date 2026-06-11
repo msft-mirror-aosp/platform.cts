@@ -100,6 +100,7 @@ class ModifierKeyRemappingTest {
                 }
 
                 injectKeyDown(keyboardDevice, KEY_LEFTALT)
+                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(
                     allOf(
                         withKeyCode(KeyEvent.KEYCODE_SHIFT_LEFT),
@@ -108,7 +109,6 @@ class ModifierKeyRemappingTest {
                     )
                 )
 
-                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(withKeyCode(KeyEvent.KEYCODE_SHIFT_LEFT))
 
                 clearAllModifierKeyRemappings()
@@ -118,6 +118,7 @@ class ModifierKeyRemappingTest {
                 }
 
                 injectKeyDown(keyboardDevice, KEY_LEFTALT)
+                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(
                     allOf(
                         withKeyCode(KeyEvent.KEYCODE_ALT_LEFT),
@@ -126,7 +127,6 @@ class ModifierKeyRemappingTest {
                     )
                 )
 
-                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(withKeyCode(KeyEvent.KEYCODE_ALT_LEFT))
 
                 activity.assertNoEvents()
@@ -149,6 +149,7 @@ class ModifierKeyRemappingTest {
                 }
 
                 injectKeyDown(keyboardDevice, KEY_LEFTALT)
+                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(
                     allOf(
                         withKeyCode(KeyEvent.KEYCODE_SHIFT_LEFT),
@@ -157,7 +158,6 @@ class ModifierKeyRemappingTest {
                     )
                 )
 
-                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(withKeyCode(KeyEvent.KEYCODE_SHIFT_LEFT))
 
                 clearAllModifierKeyRemappings()
@@ -167,6 +167,7 @@ class ModifierKeyRemappingTest {
                 }
 
                 injectKeyDown(keyboardDevice, KEY_LEFTALT)
+                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(
                     allOf(
                         withKeyCode(KeyEvent.KEYCODE_ALT_LEFT),
@@ -175,7 +176,6 @@ class ModifierKeyRemappingTest {
                     )
                 )
 
-                injectKeyUp(keyboardDevice, KEY_LEFTALT)
                 verifier.assertReceivedKey(withKeyCode(KeyEvent.KEYCODE_ALT_LEFT))
 
                 activity.assertNoEvents()
