@@ -2285,7 +2285,7 @@ public class SQLiteDatabaseTest {
     private static boolean versionIsOkay(int[] expected, int[] actual) {
         return expected[0] == actual[0]
                 && expected[1] == actual[1]
-                && expected[2] >= actual[2];
+                && expected[2] <= actual[2];
     }
 
     @Test
@@ -2317,7 +2317,7 @@ public class SQLiteDatabaseTest {
         }
 
         // The current version does not match any of the permitted versions.
-        fail("Invalid SQLite version " + fullVersionStr);
+        fail("Expected SQLite version to match 3.42.0+ or 3.44.3+, but was " + fullVersionStr);
     }
 
     // http://b/147928666
