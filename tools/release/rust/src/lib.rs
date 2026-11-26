@@ -18,3 +18,9 @@
 
 /// Chunking logic using the FastCDC algorithm and SHA-256 digest index mapping.
 pub mod chunk_util;
+
+/// Restore scheduling that depends on whether the disk is rotational.
+pub mod disk;
+
+/// Batched writeback of restored files.
+pub mod writeback;
