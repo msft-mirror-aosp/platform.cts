@@ -15,10 +15,12 @@
  */
 
 use anyhow::{Context, Result};
+use nix::fcntl::{posix_fadvise, PosixFadviseAdvice};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 
 /// The subdirectory name within the zipped bundle where the unique chunk blobs are stored,
@@ -154,8 +156,56 @@ pub fn chunk_file(
     Ok(chunk_infos)
 }
 
+/// Asks the kernel to start reading upcoming chunk blobs, so that a restore
+/// working through the files in index order finds them in the page cache.
+/// Blobs are numbered in that order, so the upcoming blobs are simply the next
+/// numbers, and adjacent blobs can be read with large requests.
+pub struct BlobPrefetcher {
+    chunks_dir: PathBuf,
+    next: u64,
+    window: u64,
+}
+
+impl BlobPrefetcher {
+    /// Creates a prefetcher that stays `window` blobs ahead of the restore; a
+    /// window of 0 disables it.
+    pub fn new(chunks_dir: &Path, window: u32) -> Self {
+        Self { chunks_dir: chunks_dir.to_path_buf(), next: 0, window: u64::from(window) }
+    }
+
+    /// Requests every blob up to `window` blobs after `blob` that has not been
+    /// requested yet.
+    pub fn advance_past(&mut self, blob: u32) {
+        if self.window == 0 {
+            return;
+        }
+        let end = (u64::from(blob) + self.window).min(MAX_BLOBS as u64 - 1);
+        while self.next <= end {
+            let path = self.chunks_dir.join(blob_file_name(self.next as u32));
+            let Ok(file) = fs::File::open(path) else {
+                // Past the last blob: nothing left to prefetch.
+                self.next = u64::MAX;
+                return;
+            };
+            // Only a hint: if it fails, the restore reads the blob itself.
+            let _ = posix_fadvise(file.as_raw_fd(), 0, 0, PosixFadviseAdvice::POSIX_FADV_WILLNEED);
+            self.next += 1;
+        }
+    }
+}
+
 /// Rebuilds the target file by concatenating its unique chunks in sequence.
 pub fn restore_file(path: &Path, chunks_dir: &Path, chunks: &[ChunkInfo]) -> Result<()> {
+    let mut output_file = create_restore_target(path)?;
+    for chunk_info in chunks {
+        output_file.write_all(&read_blob(chunks_dir, chunk_info.blob)?)?;
+    }
+    Ok(())
+}
+
+/// Creates the empty target file of a restore, including its parent
+/// directories.
+pub fn create_restore_target(path: &Path) -> Result<fs::File> {
     if let Some(parent) = path.parent() {
         if !parent.exists() {
             fs::create_dir_all(parent).with_context(|| {
@@ -172,17 +222,14 @@ pub fn restore_file(path: &Path, chunks_dir: &Path, chunks: &[ChunkInfo]) -> Res
             .with_context(|| format!("Failed to remove existing target file: {:?}", path))?;
     }
 
-    let mut output_file = fs::File::create(path)
-        .with_context(|| format!("Failed to create target restored file: {:?}", path))?;
+    fs::File::create(path)
+        .with_context(|| format!("Failed to create target restored file: {:?}", path))
+}
 
-    for chunk_info in chunks {
-        let chunk_path = chunks_dir.join(blob_file_name(chunk_info.blob));
-        let chunk_data = fs::read(&chunk_path)
-            .with_context(|| format!("Failed to read chunk blob: {:?}", chunk_path))?;
-        output_file.write_all(&chunk_data)?;
-    }
-
-    Ok(())
+/// Reads blob number `blob` from `chunks_dir`.
+pub fn read_blob(chunks_dir: &Path, blob: u32) -> Result<Vec<u8>> {
+    let path = chunks_dir.join(blob_file_name(blob));
+    fs::read(&path).with_context(|| format!("Failed to read chunk blob: {:?}", path))
 }
 
 #[cfg(test)]
@@ -345,6 +392,45 @@ mod tests {
             restore_file(&restored_path, &chunks_dir, chunks).unwrap();
             assert_eq!(&fs::read(&restored_path).unwrap(), content);
         }
+    }
+
+    #[test]
+    fn test_read_blob() {
+        let temp_dir = TempDir::new().unwrap();
+        let file_path = temp_dir.path().join("sample.bin");
+        let content = random_bytes(6, 150_000);
+        fs::write(&file_path, &content).unwrap();
+
+        let chunks_dir = temp_dir.path().join("chunks");
+        let mut blobs = BlobWriter::new(&chunks_dir).unwrap();
+        let chunks = chunk_file(&file_path, &mut blobs, 32).unwrap();
+
+        let restored: Vec<u8> =
+            chunks.iter().flat_map(|chunk| read_blob(&chunks_dir, chunk.blob).unwrap()).collect();
+        assert_eq!(restored, content);
+        let missing = read_blob(&chunks_dir, chunks.len() as u32).unwrap_err();
+        assert!(format!("{:#}", missing).contains(&blob_file_name(chunks.len() as u32)));
+    }
+
+    #[test]
+    fn test_prefetcher_stops_after_the_last_blob() {
+        let temp_dir = TempDir::new().unwrap();
+        let file_path = temp_dir.path().join("sample.bin");
+        fs::write(&file_path, random_bytes(7, 300_000)).unwrap();
+        let chunks_dir = temp_dir.path().join("chunks");
+        let mut blobs = BlobWriter::new(&chunks_dir).unwrap();
+        let count = chunk_file(&file_path, &mut blobs, 32).unwrap().len() as u32;
+        assert!(count > 3);
+
+        let mut prefetcher = BlobPrefetcher::new(&chunks_dir, 2);
+        prefetcher.advance_past(0);
+        assert_eq!(prefetcher.next, 3);
+        prefetcher.advance_past(count);
+        assert_eq!(prefetcher.next, u64::MAX);
+
+        let mut disabled = BlobPrefetcher::new(&chunks_dir, 0);
+        disabled.advance_past(0);
+        assert_eq!(disabled.next, 0);
     }
 
     #[test]
