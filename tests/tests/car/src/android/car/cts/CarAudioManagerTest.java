@@ -53,8 +53,11 @@ import android.car.media.SwitchAudioZoneConfigCallback;
 import android.car.test.PermissionsCheckerRule;
 import android.car.test.PermissionsCheckerRule.EnsureHasPermission;
 import android.car.test.util.CarAudioManagerTestUtils;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.SystemClock;
 import android.platform.test.annotations.AppModeFull;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -254,16 +257,21 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
     @ApiTest(apis = {
             "android.car.media.CarAudioManager#registerCarVolumeCallback"})
     public void registerCarVolumeCallback_onGroupVolumeChanged() throws Exception {
-        assumeOemServiceIsDisabled();
         assumeDynamicRoutingIsEnabled();
-        mCallback = new CarAudioManagerTestUtils.SyncCarVolumeCallback();
 
-        mCarAudioManager.registerCarVolumeCallback(mCallback);
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCallback = new CarAudioManagerTestUtils.SyncCarVolumeCallback();
 
-        injectVolumeDownKeyEvent();
-        assertWithMessage("CarVolumeCallback#onGroupVolumeChanged should be called")
-                .that(mCallback.receivedGroupVolumeChanged())
-                .isTrue();
+            mCarAudioManager.registerCarVolumeCallback(mCallback);
+
+            injectVolumeDownKeyEvent();
+            assertWithMessage("CarVolumeCallback#onGroupVolumeChanged should be called")
+                    .that(mCallback.receivedGroupVolumeChanged())
+                    .isTrue();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -339,14 +347,18 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         assumeDynamicRoutingIsEnabled();
         CarAudioManagerTestUtils.SyncCarVolumeCallback callback =
                 new CarAudioManagerTestUtils.SyncCarVolumeCallback();
-        mCarAudioManager.registerCarVolumeCallback(callback);
-        mCarAudioManager.unregisterCarVolumeCallback(callback);
 
-        injectVolumeDownKeyEvent();
-
-        assertWithMessage("CarVolumeCallback#onGroupVolumeChanged should not be called")
-                .that(callback.receivedGroupVolumeChanged())
-                .isFalse();
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCarAudioManager.registerCarVolumeCallback(callback);
+            mCarAudioManager.unregisterCarVolumeCallback(callback);
+            injectVolumeDownKeyEvent();
+            assertWithMessage("CarVolumeCallback#onGroupVolumeChanged should not be called")
+                    .that(callback.receivedGroupVolumeChanged())
+                    .isFalse();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1706,12 +1718,17 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         Executor executor = Executors.newFixedThreadPool(1);
         mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
 
-        boolean status = mCarAudioManager.registerCarVolumeGroupEventCallback(executor,
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            boolean status = mCarAudioManager.registerCarVolumeGroupEventCallback(executor,
                 mEventCallback);
 
-        injectVolumeUpKeyEvent();
-        assertWithMessage("Car volume group event callback")
-                .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+            injectVolumeUpKeyEvent();
+            assertWithMessage("Car volume group event callback")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1725,15 +1742,19 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         Executor executor = Executors.newFixedThreadPool(1);
         mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
         mCallback = new CarAudioManagerTestUtils.SyncCarVolumeCallback();
-        mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
 
-        mCarAudioManager.registerCarVolumeCallback(mCallback);
-
-        injectVolumeDownKeyEvent();
-        assertWithMessage("Car volume group event for registered callback")
-            .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
-        assertWithMessage("Car group volume changed for deprioritized callback")
-            .that(mCallback.receivedGroupVolumeChanged()).isFalse();
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
+            mCarAudioManager.registerCarVolumeCallback(mCallback);
+            injectVolumeDownKeyEvent();
+            assertWithMessage("Car volume group event for registered callback")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+            assertWithMessage("Car group volume changed for deprioritized callback")
+                    .that(mCallback.receivedGroupVolumeChanged()).isFalse();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1749,16 +1770,20 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         Executor executor = Executors.newFixedThreadPool(1);
         mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
         mCallback = new CarAudioManagerTestUtils.SyncCarVolumeCallback();
-        mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
-        mCarAudioManager.registerCarVolumeCallback(mCallback);
 
-        mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
-
-        injectVolumeUpKeyEvent();
-        assertWithMessage("Car volume group event for unregistered callback")
-            .that(mEventCallback.receivedVolumeGroupEvents()).isFalse();
-        assertWithMessage("Car group volume changed for reprioritized callback")
-            .that(mCallback.receivedGroupVolumeChanged()).isTrue();
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
+            mCarAudioManager.registerCarVolumeCallback(mCallback);
+            mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
+            injectVolumeUpKeyEvent();
+            assertWithMessage("Car volume group event for unregistered callback")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isFalse();
+            assertWithMessage("Car group volume changed for reprioritized callback")
+                    .that(mCallback.receivedGroupVolumeChanged()).isTrue();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1774,17 +1799,21 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         Executor executor = Executors.newFixedThreadPool(1);
         mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
         mCallback = new CarAudioManagerTestUtils.SyncCarVolumeCallback();
-        mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
-        mCarAudioManager.registerCarVolumeCallback(mCallback);
-        mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
 
-        mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
-
-        injectVolumeDownKeyEvent();
-        assertWithMessage("Car volume group event for re-registered callback")
-            .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
-        assertWithMessage("Car group volume changed for deprioritized callback")
-            .that(mCallback.receivedGroupVolumeChanged()).isFalse();
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
+            mCarAudioManager.registerCarVolumeCallback(mCallback);
+            mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
+            mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
+            injectVolumeDownKeyEvent();
+            assertWithMessage("Car volume group event for re-registered callback")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+            assertWithMessage("Car group volume changed for deprioritized callback")
+                    .that(mCallback.receivedGroupVolumeChanged()).isFalse();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1827,18 +1856,24 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
             throws Exception {
         assumeDynamicRoutingIsEnabled();
         assumeVolumeGroupEventsIsEnabled();
-        Executor executor = Executors.newFixedThreadPool(1);
-        mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
-        runWithCarControlAudioVolumePermission(
-                () -> mCarAudioManager.registerCarVolumeGroupEventCallback(executor,
-                        mEventCallback));
 
-        Exception exception = assertThrows(SecurityException.class,
-                () -> mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback));
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            Executor executor = Executors.newFixedThreadPool(1);
+            mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
+            runWithCarControlAudioVolumePermission(
+                    () -> mCarAudioManager.registerCarVolumeGroupEventCallback(executor,
+                            mEventCallback));
 
-        injectVolumeDownKeyEvent();
-        assertWithMessage("Car volume group event after unregister security exception")
-                .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+            Exception exception = assertThrows(SecurityException.class,
+                    () -> mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback));
+
+            injectVolumeDownKeyEvent();
+            assertWithMessage("Car volume group event after unregister security exception")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isTrue();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1853,13 +1888,17 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
         assumeVolumeGroupEventsIsEnabled();
         Executor executor = Executors.newFixedThreadPool(1);
         mEventCallback = new CarAudioManagerTestUtils.TestCarVolumeGroupEventCallback();
-        mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
 
-        mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
-
-        injectVolumeUpKeyEvent();
-        assertWithMessage("Car volume group event for unregistered callback")
-            .that(mEventCallback.receivedVolumeGroupEvents()).isFalse();
+        AudioFocusRequest mediaAudioFocusRequest = requestMediaAudioFocus();
+        try {
+            mCarAudioManager.registerCarVolumeGroupEventCallback(executor, mEventCallback);
+            mCarAudioManager.unregisterCarVolumeGroupEventCallback(mEventCallback);
+            injectVolumeUpKeyEvent();
+            assertWithMessage("Car volume group event for unregistered callback")
+                    .that(mEventCallback.receivedVolumeGroupEvents()).isFalse();
+        } finally {
+            abandonMediaAudioFocus(mediaAudioFocusRequest);
+        }
     }
 
     @Test
@@ -1953,11 +1992,6 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
                 mCarAudioManager.isAudioFeatureEnabled(AUDIO_FEATURE_DYNAMIC_ROUTING));
     }
 
-    private void assumeOemServiceIsDisabled() {
-        assumeFalse("Requires OEM service disabled",
-                mCarAudioManager.isAudioFeatureEnabled(AUDIO_FEATURE_OEM_AUDIO_SERVICE));
-    }
-
     private void assumeVolumeGroupMutingIsEnabled() {
         assumeTrue("Requires volume group muting",
                 mCarAudioManager.isAudioFeatureEnabled(AUDIO_FEATURE_VOLUME_GROUP_MUTING));
@@ -1979,6 +2013,29 @@ public final class CarAudioManagerTest extends AbstractCarTestCase {
 
     private void assumeVolumeGroupEventsIsDisabled() {
         assumeFalse(mCarAudioManager.isAudioFeatureEnabled(AUDIO_FEATURE_VOLUME_GROUP_EVENTS));
+    }
+
+    private AudioFocusRequest requestMediaAudioFocus() {
+        AudioManager audioManager = mContext.getSystemService(AudioManager.class);
+        AudioAttributes mediaAudioAttributes = new AudioAttributes.Builder()
+                .setUsage(USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build();
+        AudioFocusRequest mediaAudioFocusRequest = new AudioFocusRequest.Builder(
+                AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(mediaAudioAttributes)
+                .build();
+        int requestResult = audioManager.requestAudioFocus(mediaAudioFocusRequest);
+        assertWithMessage("Media focus should be granted before volume callback test")
+                .that(requestResult).isEqualTo(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+        return mediaAudioFocusRequest;
+    }
+
+    private void abandonMediaAudioFocus(AudioFocusRequest mediaAudioFocusRequest) {
+        AudioManager audioManager = mContext.getSystemService(AudioManager.class);
+        int abandonResult = audioManager.abandonAudioFocusRequest(mediaAudioFocusRequest);
+        assertWithMessage("Media focus should be abandoned after volume callback test")
+                .that(abandonResult).isEqualTo(AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
     }
 
     private void runWithCarControlAudioVolumePermission(Runnable runnable) {
