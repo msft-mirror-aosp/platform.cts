@@ -5979,6 +5979,10 @@ public class WifiManagerTest extends WifiJUnit3TestBase {
         if (PropertyUtil.getVsrApiLevel() < Build.VERSION_CODES.S) {
             return;
         }
+        if (hasAutomotiveFeature()) {
+            // skip the test on Automotive devices since Passpoint is not mandatory
+            return;
+        }
         PackageManager packageManager = mContext.getPackageManager();
         assertTrue("Passpoint must be supported",
                 packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_PASSPOINT));
