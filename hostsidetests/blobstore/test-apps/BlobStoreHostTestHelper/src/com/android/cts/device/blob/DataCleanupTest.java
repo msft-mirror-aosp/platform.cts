@@ -160,7 +160,8 @@ public class DataCleanupTest extends BaseBlobStoreDeviceTest {
     private void addBlobHandleToResults(BlobHandle blobHandle) {
         final Bundle results = new Bundle();
         results.putString(KEY_DIGEST,
-                Base64.getEncoder().encodeToString(blobHandle.getSha256Digest()));
+                Base64.getEncoder().withoutPadding().encodeToString(
+                        blobHandle.getSha256Digest()));
         results.putLong(KEY_EXPIRY, blobHandle.getExpiryTimeMillis());
         results.putCharSequence(KEY_LABEL, blobHandle.getLabel().toString());
         results.putString(KEY_TAG, blobHandle.getTag());
