@@ -33,6 +33,8 @@ import static android.service.autofill.SaveInfo.SAVE_DATA_TYPE_GENERIC;
 import static android.service.autofill.SaveInfo.SAVE_DATA_TYPE_PASSWORD;
 import static android.service.autofill.SaveInfo.SAVE_DATA_TYPE_USERNAME;
 
+import static com.android.compatibility.common.util.ShellUtils.runShellCommand;
+
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
@@ -48,6 +50,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.platform.test.annotations.AppModeFull;
+import android.platform.test.annotations.SecurityTest;
 import android.service.autofill.BatchUpdates;
 import android.service.autofill.CustomDescription;
 import android.service.autofill.FillContext;
@@ -1703,9 +1706,9 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
 
     /**
      * Tests scenarios when user taps a span in the custom description, then the new activity
-     * finishes:
-     * the Save UI should have been restored.
+     * finishes: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnCustomDescription_thenTapBack() throws Exception {
@@ -1715,9 +1718,9 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
 
     /**
      * Tests scenarios when user taps a span in the succinct description, then the new activity
-     * finishes:
-     * the Save UI should have been restored.
+     * finishes: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnSuccinctDescription_thenTapBack() throws Exception {
@@ -1726,10 +1729,10 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
     }
 
     /**
-     * Tests scenarios when user taps a span in the custom description, then the new activity
-     * starts an another activity then it finishes:
-     * the Save UI should have been restored.
+     * Tests scenarios when user taps a span in the custom description, then the new activity starts
+     * an another activity then it finishes: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnCustomDescription_forwardAnotherActivityThenTapBack()
@@ -1740,9 +1743,9 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
 
     /**
      * Tests scenarios when user taps a span in the succinct description, then the new activity
-     * starts an another activity then it finishes:
-     * the Save UI should have been restored.
+     * starts an another activity then it finishes: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnSuccinctDescription_forwardAnotherActivityThenTapBack()
@@ -1752,10 +1755,10 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
     }
 
     /**
-     * Tests scenarios when user taps a span in the custom description, then the new activity
-     * stops but does not finish:
-     * the Save UI should have been restored.
+     * Tests scenarios when user taps a span in the custom description, then the new activity stops
+     * but does not finish: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnCustomDescription_tapBackWithoutFinish() throws Exception {
@@ -1765,9 +1768,9 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
 
     /**
      * Tests scenarios when user taps a span in the succinct description, then the new activity
-     * stops but does not finish:
-     * the Save UI should have been restored.
+     * stops but does not finish: the Save UI should have been restored.
      */
+    @SecurityTest
     @Test
     @AppModeFull(reason = "No real use case for instant mode af service")
     public void testTapUrlSpanOnSuccinctDescription_tapBackWithoutFinish() throws Exception {
@@ -1813,6 +1816,9 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
         });
         // Waits for the commit be processed
         mUiBot.waitForIdle();
+
+        // Ensure link is opened directly by pre-selecting the test package as default handler.
+        runShellCommand("pm set-app-link --user cur %s always", mPackageName);
 
         mUiBot.assertSaveShowing(SAVE_DATA_TYPE_GENERIC);
 
@@ -1865,7 +1871,7 @@ public class SimpleSaveActivityTest extends CustomDescriptionWithLinkTestCase<Si
     }
 
     private CharSequence newDescriptionWithUrlSpan(String action) {
-        final String url = "autofillcts:" + action;
+        final String url = "http://cts.autofill.com/" + action;
         final SpannableString ss = new SpannableString("Here is URLSpan");
         ss.setSpan(new URLSpan(url),
                 /* start= */ 8,  /* end= */ 15, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
