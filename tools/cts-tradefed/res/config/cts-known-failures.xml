@@ -618,4 +618,39 @@
 
   <!-- b/586809795: AdServices APIs are deprecated -->
   <option name="compatibility:exclude-filter" value="CtsAdServicesNotInAllowListEndToEndTests" />
+
+    <!-- b/559049963: Sandbox process is no longer created -->
+    <option name="compatibility:exclude-filter" value="CtsSdkSandboxInprocessTests" />
+
+    <!-- b/559484241 -->
+    <option name="compatibility:exclude-filter" value="SdkSandboxManagerDisabledTests" />
+
+    <!-- b/591964946: Deprecated AdServices AppSearch consent migration test (already excluded on Android 16+) -->
+    <option name="compatibility:exclude-filter" value="CtsAdServicesHostTests com.android.adservices.cts.AppSearchDataMigrationHostTest#testAppSearchConsentMigration" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesHostTests[secondary_user] com.android.adservices.cts.AppSearchDataMigrationHostTest#testAppSearchConsentMigration" />
+
+    <!-- b/498849732: Deprecated AdServices NotInAllowList and Permissions E2E tests -->
+    <option name="compatibility:exclude-filter" value="CtsAdServicesNotInAllowListEndToEndTests[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsAppOptOutEndToEndTests" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsAppOptOutEndToEndTests[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsNoPermEndToEndTests" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsNoPermEndToEndTests[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsValidEndToEndTests" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesPermissionsValidEndToEndTests[secondary_user]" />
+
+    <!-- b/495830734: Deprecated AdServices Protected Audience / Signals / Measurement debuggable tests -->
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDebuggableDeviceTestCases" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDebuggableDeviceTestCases[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDebuggableDeviceTestCases[secondary_user_on_secondary_display]" />
+
+    <!-- b/498849732: Deprecated AdServices Topics and Protected Audience CTS tests (Android 16 parity) -->
+    <option name="compatibility:exclude-filter" value="CtsAdServicesEndToEndTests" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesEndToEndTests[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDeviceTestCases android.adservices.cts.CustomAudienceApiCtsTest" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDeviceTestCases[secondary_user] android.adservices.cts.CustomAudienceApiCtsTest" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDeviceTestCases android.adservices.cts.TestAdSelectionManagerTest" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesDeviceTestCases[secondary_user] android.adservices.cts.TestAdSelectionManagerTest" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesTopicsConnectionTests" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesTopicsConnectionTests[secondary_user]" />
+    <option name="compatibility:exclude-filter" value="CtsAdServicesTopicsConnectionTests[secondary_user_on_secondary_display]" />
 </configuration>
