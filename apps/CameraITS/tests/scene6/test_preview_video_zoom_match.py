@@ -37,6 +37,9 @@ _MIN_STR = 'min'
 _MIN_AREA_RATIO = 0.00015  # based on 2000/(4000x3000) pixels
 _MIN_CIRCLE_PTS = 10
 _MIN_RESOLUTION_AREA = 1280*720  # 720P
+# Cameras without a 720P common preview and video size (e.g. VGA-only front
+# cameras, which the CDD allows) are tested at VGA instead.
+_FALLBACK_MIN_RESOLUTION_AREA = 640*480  # VGA
 _MIN_ZOOM_SCALE_CHART = 0.70  # zoom factor to trigger scaled chart
 _NAME = os.path.splitext(os.path.basename(__file__))[0]
 _OFFSET_TOL = 5  # pixels
@@ -168,12 +171,26 @@ class PreviewVideoZoomMatchTest(its_base_test.ItsBaseTest):
           self.camera_id)
       logging.debug(
           'Supported video profiles and ID: %s', supported_video_qualities)
+      # Use the smallest common size of at least 720P. Cameras without a 720P
+      # common size use the smallest common size of at least VGA instead.
+      supported_video_sizes = {
+          video_processing_utils.VIDEO_QUALITY_SIZE[q.split(':')[0]]
+          for q in supported_video_qualities
+          if q.split(':')[0] in video_processing_utils.VIDEO_QUALITY_SIZE
+      }
+      min_area = _MIN_RESOLUTION_AREA
+      if not any(
+          int(s.split('x')[0]) * int(s.split('x')[1]) >= _MIN_RESOLUTION_AREA
+          for s in set(supported_preview_sizes) & supported_video_sizes):
+        min_area = _FALLBACK_MIN_RESOLUTION_AREA
       common_size, common_video_quality = (
           video_processing_utils.get_lowest_common_preview_video_size(
-              supported_preview_sizes, supported_video_qualities,
-              _MIN_RESOLUTION_AREA
+              supported_preview_sizes, supported_video_qualities, min_area
           )
       )
+      if min_area == _FALLBACK_MIN_RESOLUTION_AREA:
+        logging.info('No 720P common preview and video size, testing at %s '
+                     'instead.', common_size)
 
       # Start video recording over minZoom and 2x Zoom
       for quality_profile_id_pair in supported_video_qualities:
