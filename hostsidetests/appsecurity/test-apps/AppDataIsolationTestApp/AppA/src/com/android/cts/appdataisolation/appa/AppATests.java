@@ -48,6 +48,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.os.UserManager;
 import android.view.KeyEvent;
 
 import androidx.test.filters.SmallTest;
@@ -72,7 +73,11 @@ public class AppATests {
 
     private static final long BIND_SERVICE_TIMEOUT_MS = 5000;
     private static final int MAX_VOLD_QUERY_RETRIES = 20;
-    private static final int SWIPE_STEP_COUNT = 20;
+
+    private static final int MAX_UNLOCK_ATTEMPTS = 3;
+    private static final long BOUNCER_SETTLE_DELAY_MS = 2000;
+    private static final long UNLOCK_POLL_TIMEOUT_MS = 10_000;
+    private static final long UNLOCK_POLL_INTERVAL_MS = 200;
 
     private Context mContext;
     private UiDevice mDevice;
@@ -87,6 +92,7 @@ public class AppATests {
     private String testUnlockDeviceCommand_3 = "input -d "+ DEFAULT_DISPLAY +" keyevent "+KeyEvent.KEYCODE_3;
     private String testUnlockDeviceCommand_4 = "input -d "+ DEFAULT_DISPLAY +" keyevent "+KeyEvent.KEYCODE_4;
     private String testUnlockDeviceCommand_enter = "input -d "+ DEFAULT_DISPLAY +" keyevent "+KeyEvent.KEYCODE_ENTER;
+    private String testUnlockDeviceCommand_back = "input -d " + DEFAULT_DISPLAY + " keyevent " + KeyEvent.KEYCODE_BACK;
 
     private volatile CountDownLatch mServiceConnectedLatch;
     private IIsolatedService mService;
@@ -223,32 +229,63 @@ public class AppATests {
 
     @Test
     public void testUnlockDevice() throws Exception {
-        mDevice.wakeUp();
-        mDevice.waitForIdle();
-        mDevice.pressMenu();
-        mDevice.waitForIdle();
+        final UserManager userManager = mContext.getSystemService(UserManager.class);
+        if (userManager != null && userManager.isUserUnlocked()) {
+            return;
+        }
 
-        // HSUM lock screen is taking time to accept input
-        // Pressing enter button twice to make sure it is ready to accept input
-        // before typing the pin
-        mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
-        mDevice.waitForIdle();
-        mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
-        mDevice.waitForIdle();
+        for (int attempt = 1; attempt <= MAX_UNLOCK_ATTEMPTS; attempt++) {
+            mDevice.wakeUp();
+            mDevice.waitForIdle();
 
-        mDevice.executeShellCommand("wm dismiss-keyguard");
-        mDevice.waitForIdle();
+            if (attempt > 1) {
+                // Dismiss the bouncer to clear any partially entered PIN from the previous attempt.
+                mDevice.executeShellCommand(testUnlockDeviceCommand_back);
+                mDevice.waitForIdle();
+            }
 
-        mDevice.executeShellCommand(testUnlockDeviceCommand_1);
-        mDevice.waitForIdle();
-        mDevice.executeShellCommand(testUnlockDeviceCommand_2);
-        mDevice.waitForIdle();
-        mDevice.executeShellCommand(testUnlockDeviceCommand_3);
-        mDevice.waitForIdle();
-        mDevice.executeShellCommand(testUnlockDeviceCommand_4);
-        mDevice.waitForIdle();
-        mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
-        mDevice.waitForIdle();
+            mDevice.pressMenu();
+            mDevice.waitForIdle();
+
+            // HSUM lock screen is taking time to accept input.
+            // Pressing enter button twice to make sure it is ready to accept input
+            // before typing the pin.
+            mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
+            mDevice.waitForIdle();
+            mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
+            mDevice.waitForIdle();
+
+            // wm dismiss-keyguard is asynchronous and does not immediately emit an accessibility
+            // event, so waitForIdle() alone may return before the PIN bouncer finishes animating.
+            mDevice.executeShellCommand("wm dismiss-keyguard");
+            SystemClock.sleep(BOUNCER_SETTLE_DELAY_MS * attempt);
+            mDevice.waitForIdle();
+
+            mDevice.executeShellCommand(testUnlockDeviceCommand_1);
+            mDevice.waitForIdle();
+            mDevice.executeShellCommand(testUnlockDeviceCommand_2);
+            mDevice.waitForIdle();
+            mDevice.executeShellCommand(testUnlockDeviceCommand_3);
+            mDevice.waitForIdle();
+            mDevice.executeShellCommand(testUnlockDeviceCommand_4);
+            mDevice.waitForIdle();
+            mDevice.executeShellCommand(testUnlockDeviceCommand_enter);
+            mDevice.waitForIdle();
+
+            if (userManager == null) {
+                break;
+            }
+            final long deadline = SystemClock.uptimeMillis() + UNLOCK_POLL_TIMEOUT_MS;
+            while (SystemClock.uptimeMillis() < deadline) {
+                if (userManager.isUserUnlocked()) {
+                    mDevice.pressHome();
+                    mDevice.waitForIdle();
+                    return;
+                }
+                SystemClock.sleep(UNLOCK_POLL_INTERVAL_MS);
+            }
+        }
+
         mDevice.pressHome();
         mDevice.waitForIdle();
     }
