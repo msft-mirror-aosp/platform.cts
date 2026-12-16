@@ -139,7 +139,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("bf", "35696", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("bf", "3681", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("bf", "3558", SMS_CATEGORY_FREE_SHORT_CODE),
-            new ShortCodeTest("bf", "3579", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("bf", "3599", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("bg", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("bg", "116117", SMS_CATEGORY_FREE_SHORT_CODE),
@@ -317,6 +317,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("eg", "100024", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("eg", "1469", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("eg", "1934", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
+            new ShortCodeTest("eg", "127540", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("es", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("es", "116117", SMS_CATEGORY_FREE_SHORT_CODE),
@@ -495,6 +496,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("ke", "23054", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("ke", "20118", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("ke", "24006", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("ke", "24305", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("kw", "509761", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("kw", "50979", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
@@ -619,6 +621,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("ng", "5223", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("ng", "7225", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("ng", "44524", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("ng", "11019", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("no", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("no", "1234", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
@@ -653,6 +656,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("pk", "909219", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("pk", "909201", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("pk", "909200", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("pk", "990993", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("pl", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("pl", "116117", SMS_CATEGORY_FREE_SHORT_CODE),
@@ -698,6 +702,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("ro", "1380", SMS_CATEGORY_PREMIUM_SHORT_CODE),
             new ShortCodeTest("ro", "7890", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("ro", "12345", SMS_CATEGORY_NOT_SHORT_CODE),
+            new ShortCodeTest("ro", "3708", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("ru", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("ru", "5432", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
@@ -712,6 +717,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("rw", "5061", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("rw", "6056", SMS_CATEGORY_FREE_SHORT_CODE),
             new ShortCodeTest("rw", "6009", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("rw", "6035", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("se", "112", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("se", "116117", SMS_CATEGORY_FREE_SHORT_CODE),
@@ -796,7 +802,7 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("ug", "80099", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("ug", "8099", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("ug", "8009", SMS_CATEGORY_FREE_SHORT_CODE),
-            new ShortCodeTest("ug", "8555", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("ug", "7362", SMS_CATEGORY_FREE_SHORT_CODE),
 
             new ShortCodeTest("us", "911", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("us", "122", SMS_CATEGORY_FREE_SHORT_CODE),
@@ -833,10 +839,13 @@ public class SmsUsageMonitorShortCodeTest {
             new ShortCodeTest("zm", "789052", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("zm", "7899", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("zm", "7890", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("zm", "820", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("zm", "542", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
 
             new ShortCodeTest("zw", "336791", SMS_CATEGORY_NOT_SHORT_CODE),
             new ShortCodeTest("zw", "33642", SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE),
             new ShortCodeTest("zw", "33679", SMS_CATEGORY_FREE_SHORT_CODE),
+            new ShortCodeTest("zw", "17360", SMS_CATEGORY_FREE_SHORT_CODE),
 
             // generic rules for other countries: 5 digits or less considered potential short code
             new ShortCodeTest("zz", "2000000", SMS_CATEGORY_NOT_SHORT_CODE),
