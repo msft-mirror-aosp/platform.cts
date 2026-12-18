@@ -88,7 +88,8 @@ abstract class BasePermissionTest {
         @JvmStatic
         protected val context: Context = instrumentation.context
         @JvmStatic
-        protected val uiAutomation: UiAutomation = instrumentation.uiAutomation
+        protected val uiAutomation: UiAutomation
+            get() = instrumentation.uiAutomation
         @JvmStatic
         protected val uiDevice: UiDevice = UiDevice.getInstance(instrumentation)
         @JvmStatic
