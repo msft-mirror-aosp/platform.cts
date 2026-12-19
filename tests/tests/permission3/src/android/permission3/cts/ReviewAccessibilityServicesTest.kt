@@ -57,12 +57,32 @@ class ReviewAccessibilityServicesTest {
 
     companion object {
         private val context: Context = InstrumentationRegistry.getInstrumentation().context
+        private val isAutoTvOrWear =
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) ||
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
         private var enabledA11yServices: String? = null
+        private var uiAutomationFlagsBeforeClass = 0
         private const val EXPECTED_TIMEOUT_MS = 500L
 
         @BeforeClass
         @JvmStatic
+        fun saveUiAutomationFlags() {
+            uiAutomationFlagsBeforeClass = Configurator.getInstance().uiAutomationFlags
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun restoreUiAutomationFlags() {
+            Configurator.getInstance().uiAutomationFlags = uiAutomationFlagsBeforeClass
+        }
+
+        @BeforeClass
+        @JvmStatic
         fun disableServices() {
+            if (isAutoTvOrWear) {
+                return
+            }
             enabledA11yServices =
                 Settings.Secure.getString(
                     context.contentResolver,
@@ -104,10 +124,7 @@ class ReviewAccessibilityServicesTest {
 
     @Before
     fun assumeNotAutoTvOrWear() {
-        Assume.assumeFalse(context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
-        Assume.assumeFalse(
-            context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE))
-        Assume.assumeFalse(context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH))
+        Assume.assumeFalse(isAutoTvOrWear)
     }
 
     @After
