@@ -26,6 +26,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
+import android.Manifest;
 import android.app.DreamManager;
 import android.content.ContentResolver;
 import android.content.Intent;
@@ -67,7 +68,6 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
                 Settings.System.getString(mContentResolver, SCREEN_OFF_TIMEOUT);
         mInitialStayOnWhilePluggedInSetting =
                 Settings.Global.getInt(mContentResolver, STAY_ON_WHILE_PLUGGED_IN);
-        Settings.Global.putInt(mContentResolver, STAY_ON_WHILE_PLUGGED_IN, 0);
         mPowerManager = mContext.getSystemService(PowerManager.class);
         assumeFalse("Automotive main display is always on - skipping test",
                 mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE));
@@ -80,11 +80,20 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
                 }
             });
         }
+        // Refresh user activity so stale inactivity from prior tests does not trigger immediate
+        // screen-off or leave FaceDownDetector active before TurnScreenOnActivity is visible.
+        SystemUtil.runWithShellPermissionIdentity(
+                () ->
+                        mPowerManager.userActivity(
+                                SystemClock.uptimeMillis(),
+                                PowerManager.USER_ACTIVITY_EVENT_OTHER,
+                                0),
+                Manifest.permission.DEVICE_POWER);
     }
 
     @After
     public void tearDown() {
-        setScreenOffTimeoutMs(mInitialDisplayTimeout);
+        Settings.System.putString(mContentResolver, SCREEN_OFF_TIMEOUT, mInitialDisplayTimeout);
         if (Boolean.TRUE.equals(mDefaultScreensaverEnabled)) {
             SystemUtil.runWithShellPermissionIdentity(() -> {
                 mDreamManager.setScreensaverEnabled(true);
@@ -116,9 +125,9 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
         assumeFalse("XR main display is always off unless worn - skipping test",
                 FeatureUtil.isXrHeadset());
         assumeSupportsSleep();
-        setScreenOffTimeoutMs("500");
         launchActivity(TURN_SCREEN_ON_ACTIVITY);
         assertTrue(mPowerManager.isInteractive());
+        setScreenOffTimeoutMs("500");
         try (BlockingBroadcastReceiver r = BlockingBroadcastReceiver.create(mContext,
                 Intent.ACTION_SCREEN_OFF).register()) {
             launchActivity(TEST_ACTIVITY);
@@ -132,7 +141,6 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
     @Test
     public void testKeepScreenOn_activityOnVirtualDisplay_screenStaysOn() {
         assumeTrue(supportsMultiDisplay());
-        setScreenOffTimeoutMs("500");
 
         final WindowManagerState.DisplayContent newDisplay = createManagedVirtualDisplaySession()
                 .setSimulateDisplay(true).createDisplay();
@@ -140,6 +148,7 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
         mWmState.assertVisibility(TURN_SCREEN_ON_ACTIVITY, true);
         assertTrue(mPowerManager.isInteractive());
 
+        setScreenOffTimeoutMs("500");
         SystemClock.sleep(getMinimumScreenOffTimeoutMs());
 
         assertTrue(mPowerManager.isInteractive());
@@ -151,11 +160,11 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
     public void testKeepScreenOn_activityOnVirtualDisplayNotForeground_screenTurnsOff() {
         assumeTrue(supportsMultiDisplay());
         assumeSupportsSleep();
-        setScreenOffTimeoutMs("500");
         final WindowManagerState.DisplayContent newDisplay = createManagedVirtualDisplaySession()
                 .setSimulateDisplay(true).createDisplay();
         launchActivityOnDisplay(TURN_SCREEN_ON_ACTIVITY, newDisplay.mId);
         assertTrue(mPowerManager.isInteractive());
+        setScreenOffTimeoutMs("500");
         try (BlockingBroadcastReceiver r = BlockingBroadcastReceiver.create(mContext,
                 Intent.ACTION_SCREEN_OFF).register()) {
             launchActivityOnDisplay(TEST_ACTIVITY, newDisplay.mId);
@@ -170,6 +179,7 @@ public class KeepScreenOnTests extends MultiDisplayTestBase {
 
     private void setScreenOffTimeoutMs(String timeoutMs) {
         Settings.System.putString(mContentResolver, SCREEN_OFF_TIMEOUT, timeoutMs);
+        Settings.Global.putInt(mContentResolver, STAY_ON_WHILE_PLUGGED_IN, 0);
     }
 
     private int getMinimumScreenOffTimeoutMs() {
